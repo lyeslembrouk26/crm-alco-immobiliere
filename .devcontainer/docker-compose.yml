@@ -7,8 +7,8 @@ services:
     environment:
       DATABASE_URL: postgres://crm:crm@db:5432/crm
       APP_TIMEZONE: Africa/Algiers
-      # Adresse publique de la démo (Server Actions) : *.app.github.dev
-      ALLOWED_ORIGINS: "*.app.github.dev"
+      # Démo Codespaces : le proxy GitHub réécrit l'en-tête Origin en localhost:3000
+      ALLOWED_ORIGINS: "*.app.github.dev,localhost:3000"
     depends_on: [db]
   db:
     image: postgres:16

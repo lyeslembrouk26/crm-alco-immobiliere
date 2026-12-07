@@ -16,7 +16,7 @@ const nextConfig: NextConfig = {
     serverActions: {
       bodySizeLimit: "10mb",
       // Démo en ligne (GitHub Codespaces) : l'adresse publique diffère de l'hôte interne
-      allowedOrigins: [...(process.env.CODESPACES ? ["*.app.github.dev"] : []), ...(process.env.ALLOWED_ORIGINS ?? "").split(",").map((s) => s.trim()).filter(Boolean)],
+      allowedOrigins: [...(process.env.CODESPACES ? ["*.app.github.dev", "localhost:3000"] : []), ...(process.env.ALLOWED_ORIGINS ?? "").split(",").map((s) => s.trim()).filter(Boolean)],
     },
   },
   async headers() {
