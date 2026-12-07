@@ -1,0 +1,57 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# CRM sur CE PC (localhost) — Windows/Mac avec Docker Desktop
+# Lancement : double-clic sur DEMARRER-CRM-LOCAL.bat (Windows)
+# Adresse : http://localhost:3000  (accessible uniquement depuis ce PC)
+# ─────────────────────────────────────────────────────────────────────────────
+name: crm-local
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: crm
+      POSTGRES_USER: crm
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Lancez deploy/local/demarrer.ps1}
+      TZ: Africa/Algiers
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U crm -d crm"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  app:
+    build: .
+    image: crm-promoteurs:latest
+    restart: unless-stopped
+    init: true
+    env_file: .env.local
+    environment:
+      DATABASE_URL: postgres://crm:${POSTGRES_PASSWORD}@db:5432/crm
+      UPLOAD_DIR: /data/uploads
+      NODE_ENV: production
+      INSECURE_COOKIES: "1"   # http://localhost sans HTTPS
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - uploads:/data/uploads
+    depends_on:
+      db:
+        condition: service_healthy
+
+  scheduler:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      CRON_SECRET: ${CRON_SECRET}
+    volumes:
+      - ./deploy/scheduler-loop.sh:/scheduler-loop.sh:ro
+    entrypoint: ["sh", "/scheduler-loop.sh"]
+    depends_on:
+      - app
+
+volumes:
+  pgdata:
+  uploads:

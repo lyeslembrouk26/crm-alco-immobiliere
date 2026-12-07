@@ -1,0 +1,12 @@
+{
+  "name": "CRM ALCO Immobilière — démo en ligne",
+  "dockerComposeFile": "docker-compose.yml",
+  "service": "app",
+  "workspaceFolder": "/workspaces/${localWorkspaceFolderBasename}",
+  "forwardPorts": [3000],
+  "portsAttributes": { "3000": { "label": "CRM", "onAutoForward": "openBrowser" } },
+  "postCreateCommand": "bash .devcontainer/setup.sh",
+  "postAttachCommand": "npm run dev -- -H 0.0.0.0 -p 3000",
+  "customizations": { "codespaces": { "openFiles": ["README.md"] } },
+  "hostRequirements": { "cpus": 2, "memory": "4gb" }
+}

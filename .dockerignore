@@ -1,0 +1,11 @@
+# Jamais dans l'image : dépendances locales, build local, secrets, données
+node_modules
+.next
+.git
+.env
+.env.*
+uploads
+backups
+*.zip
+*.log
+tsconfig.tsbuildinfo

@@ -1,0 +1,22 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# Caddy : HTTPS automatique (certificat Let's Encrypt gratuit, renouvelé seul)
+# pour l'adresse définie dans .env (CRM_DOMAIN). Ports 80 et 443 ouverts requis.
+# ─────────────────────────────────────────────────────────────────────────────
+{
+	email {$ACME_EMAIL}
+}
+
+{$CRM_DOMAIN} {
+	encode zstd gzip
+
+	# Envois de fichiers : pièces justificatives (5 Mo max côté CRM), imports Excel
+	request_body {
+		max_size 11MB
+	}
+
+	header -Server
+
+	# Caddy transmet l'en-tête Host d'origine et X-Forwarded-For/Proto/Host :
+	# indispensable pour la vérification d'origine des formulaires (Server Actions)
+	reverse_proxy app:3000
+}

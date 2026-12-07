@@ -1,0 +1,127 @@
+@import "tailwindcss";
+
+/* Palette tirée du logo ALCO Immobilière | أملاك */
+@theme {
+  --color-side: #0b2e29;
+  --color-side-2: #0d3a35;
+  --color-cream: #f4f1ea;
+  --color-card: #fbfaf6;
+  --color-line: #ddd7ca;
+  --color-ink: #24312d;
+  --color-muted: #7b847f;
+  --color-brand: #2f6f5a;
+  --color-brand-light: #367a63;
+  --color-brand-dark: #0d3a35;
+  --color-mint: #8fcfb5;
+  --color-sand: #c9b78f;
+  --color-ok: #2f6f5a;
+  --color-warn: #b07a1f;
+  --color-bad: #b2453a;
+  /* Polices hébergées par le CRM lui-même (paquets @fontsource) : aucun appel à un service étranger */
+  --font-serif: "EB Garamond Variable", "EB Garamond", Georgia, serif;
+  --font-sans: "Montserrat Variable", "Montserrat", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace;
+  --font-arabic: "Tajawal", "Noto Kufi Arabic", sans-serif;
+}
+
+html, body { background: var(--color-cream); color: var(--color-ink); font-family: var(--font-sans); font-size: 14px; }
+h1, h2, h3 { font-family: var(--font-serif); color: var(--color-brand-dark); }
+::selection { background: #8fcfb555; }
+.grid > * { min-width: 0; }
+.font-arabic { font-family: var(--font-arabic); }
+
+@utility btn {
+  @apply inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-[13px] font-semibold transition disabled:opacity-50 cursor-pointer whitespace-nowrap;
+}
+
+@layer components {
+  .card { @apply bg-card border border-line rounded-[12px]; box-shadow: 0 1px 0 #0d3a3508; }
+  .btn-primary { @apply btn text-white shadow-sm; background: linear-gradient(135deg, #367a63, #0d3a35); }
+  .btn-primary:hover { filter: brightness(1.1); }
+  .btn-secondary { @apply btn bg-white border border-line text-ink hover:bg-cream hover:border-brand/40; }
+  .btn-ghost { @apply btn text-ink hover:bg-cream; }
+  .btn-danger { @apply btn bg-white border border-bad/40 text-bad hover:bg-bad/5; }
+  .btn-sm { @apply !py-1 !px-2.5 !text-xs; }
+  .input { @apply w-full rounded-lg border border-line bg-white px-3 py-2 text-[13px] outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/15; }
+  .label { @apply block text-[11px] font-semibold uppercase tracking-wide text-muted mb-1; }
+  .ref { @apply font-mono text-[11px] text-brand; }
+  .th { @apply text-left text-[11px] font-semibold uppercase tracking-wide text-muted px-3 py-2.5 border-b border-line whitespace-nowrap bg-[#f7f4ee]; }
+  .td { @apply px-3 py-2.5 border-b border-line/70 align-middle; }
+  .badge { @apply inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap; }
+  .page-title { @apply text-[30px] font-semibold leading-tight; }
+  .page-sub { @apply text-muted text-[13px] mt-0.5; }
+  .eyebrow { @apply text-[10px] font-bold uppercase tracking-[0.22em] text-brand-light; }
+  .tab { @apply whitespace-nowrap px-3.5 py-2.5 text-[13px] font-semibold border-b-2 -mb-px border-transparent text-muted hover:text-ink; }
+  .tab-active { @apply border-brand text-brand; }
+}
+
+/* Barres de progression fines */
+.bar { height: 6px; border-radius: 999px; background: #e6e1d6; overflow: hidden; }
+.bar > span { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #367a63, #0d3a35); }
+
+@media print {
+  .no-print { display: none !important; }
+  html, body { background: white !important; }
+  @page { size: A4; margin: 14mm 14mm 16mm; }
+  .print-page { break-after: page; }
+  .print-page:last-child { break-after: auto; }
+}
+
+/* Menu latéral : fondu en bas quand il reste des entrées à faire défiler */
+.sidebar-nav { -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 26px), transparent); mask-image: linear-gradient(180deg, #000 calc(100% - 26px), transparent); }
+
+/* ── Page de connexion ─────────────────────────────────────────────────────── */
+.login { --login-panel: min(580px, 44vw); background: #16294a; }
+/* Dégradé relevé sur le ciel du visuel Océane : le raccord image / page est invisible */
+.login-sky {
+  background: linear-gradient(180deg, #233e67 0%, #29436c 14%, #2e4b73 26%, #34507a 40%, #3a567c 52%, #43597b 63%, #4b5c78 75%, #3f4862 85%, #1d2436 94%, #0b111c 100%);
+}
+.login-veil {
+  background: linear-gradient(180deg, rgba(6, 13, 26, .5) 0%, rgba(6, 13, 26, 0) 22%, rgba(6, 13, 26, 0) 46%, rgba(5, 10, 19, .7) 80%, rgba(4, 8, 15, .92) 100%);
+}
+@media (min-width: 1024px) {
+  /* Visuel carré posé en bas de la colonne ; réduit sur les écrans étroits pour ne jamais passer sous la carte */
+  .login-hero-frame {
+    inset: auto;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(100svh, calc((100vw - var(--login-panel)) * .94));
+    height: min(100svh, calc((100vw - var(--login-panel)) * .94));
+    -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 15%, #000 85%, transparent 100%), linear-gradient(180deg, transparent 0%, #000 10%);
+    -webkit-mask-composite: source-in;
+    mask-image: linear-gradient(90deg, transparent 0%, #000 15%, #000 85%, transparent 100%), linear-gradient(180deg, transparent 0%, #000 10%);
+    mask-composite: intersect;
+  }
+  .login-veil {
+    background:
+      linear-gradient(90deg, rgba(5, 10, 20, 0) 50%, rgba(5, 10, 20, .32) 100%),
+      linear-gradient(180deg, rgba(6, 13, 26, .38) 0%, rgba(6, 13, 26, 0) 18%, rgba(6, 13, 26, 0) 60%, rgba(5, 10, 19, .7) 88%, rgba(4, 8, 15, .9) 100%);
+  }
+}
+.login-wordmark-text { font-family: var(--font-serif); font-weight: 600; opacity: .82; }
+
+@layer components {
+  .welcome-chip { @apply inline-flex items-center gap-1.5 rounded-full bg-white/[0.12] px-3 py-1.5 text-[12.5px] text-white/90 ring-1 ring-white/15 backdrop-blur transition; }
+  .login-card { box-shadow: 0 50px 120px -40px rgba(0, 0, 0, .78), 0 18px 40px -22px rgba(0, 0, 0, .4); }
+  .login-label { @apply mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5d6862]; }
+  .login-field { @apply flex h-[52px] items-center gap-3 rounded-[14px] border border-[#d9d3c6] bg-white px-4 transition; }
+  .login-field:focus-within { border-color: #367a63; box-shadow: 0 0 0 4px #367a6326; }
+  .login-field input { @apply h-full min-w-0 flex-1 bg-transparent text-[15px] text-ink outline-none placeholder:text-[#b3b9b5]; }
+  .login-submit {
+    @apply btn h-[52px] w-full rounded-[14px] text-[15px] text-white;
+    background: linear-gradient(135deg, #3d8a6f 0%, #2a6151 45%, #0d3a35 100%);
+    box-shadow: 0 14px 30px -12px #0d3a35cc;
+  }
+  .login-submit:hover:not(:disabled) { filter: brightness(1.08); transform: translateY(-1px); }
+}
+
+@keyframes login-rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+@keyframes login-settle { from { transform: scale(1.07); } to { transform: scale(1); } }
+@keyframes login-glow { from { opacity: 0; } to { opacity: 1; } }
+.login-card { animation: login-rise .8s cubic-bezier(.2, .7, .2, 1) .15s both; }
+.login-hero-img { animation: login-settle 16s cubic-bezier(.16, .6, .2, 1) both; transform-origin: 50% 70%; }
+.login-wordmark, .login-caption, .login-logo { animation: login-glow 1.6s ease .35s both; }
+@media (prefers-reduced-motion: reduce) {
+  .login-card, .login-hero-img, .login-wordmark, .login-caption, .login-logo { animation: none; }
+}

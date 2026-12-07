@@ -1,0 +1,111 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# CRM promoteurs — installation auto-hébergée (serveur de l'entreprise, en Algérie)
+#
+#   db         PostgreSQL 16 : toutes les données, jamais exposé sur le réseau
+#   app        le CRM (Next.js) ; migrations appliquées à chaque démarrage
+#   caddy      HTTPS automatique sur votre nom de domaine (seuls ports ouverts : 80/443)
+#   scheduler  tâches planifiées toutes les 15 min (options, rappels, alertes)
+#   backup     sauvegarde quotidienne base + documents dans ./backups
+#
+# Installation : sudo bash deploy/install.sh      Guide complet : DEPLOIEMENT.md
+# ─────────────────────────────────────────────────────────────────────────────
+name: crm
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: crm
+      POSTGRES_USER: crm
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Renseignez POSTGRES_PASSWORD dans .env}
+      TZ: Africa/Algiers
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U crm -d crm"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    logging: *logging
+
+  app:
+    build: .
+    image: crm-promoteurs:latest
+    restart: unless-stopped
+    init: true
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://crm:${POSTGRES_PASSWORD}@db:5432/crm
+      UPLOAD_DIR: /data/uploads
+      NODE_ENV: production
+    volumes:
+      - uploads:/data/uploads
+    depends_on:
+      db:
+        condition: service_healthy
+    logging: *logging
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      CRM_DOMAIN: ${CRM_DOMAIN:?Renseignez CRM_DOMAIN dans .env}
+      ACME_EMAIL: ${ACME_EMAIL:?Renseignez ACME_EMAIL dans .env}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - app
+    logging: *logging
+
+  scheduler:
+    image: postgres:16-alpine   # même image que la base (wget + fuseau horaire inclus) : rien de plus à télécharger
+    restart: unless-stopped
+    environment:
+      CRON_SECRET: ${CRON_SECRET:?Renseignez CRON_SECRET dans .env}
+      TZ: Africa/Algiers
+    volumes:
+      - ./deploy/scheduler-loop.sh:/scheduler-loop.sh:ro
+    entrypoint: ["sh", "/scheduler-loop.sh"]
+    depends_on:
+      - app
+    logging: *logging
+
+  backup:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      PGHOST: db
+      PGUSER: crm
+      PGDATABASE: crm
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      BACKUP_HOUR: ${BACKUP_HOUR:-2}
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
+      TZ: Africa/Algiers
+    volumes:
+      - ./backups:/backups
+      - uploads:/uploads:ro
+      - ./deploy/backup-loop.sh:/backup-loop.sh:ro
+    entrypoint: ["sh", "/backup-loop.sh"]
+    depends_on:
+      db:
+        condition: service_healthy
+    logging: *logging
+
+volumes:
+  pgdata:
+  uploads:
+  caddy_data:
+  caddy_config:
