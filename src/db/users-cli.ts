@@ -21,7 +21,7 @@ function tempPassword() {
 
 async function main() {
   const [cmd, arg] = process.argv.slice(2);
-  const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+  const pool = new Pool({ connectionString: process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL });
   const db = drizzle(pool, { schema: s });
   try {
     if (cmd === "list") {

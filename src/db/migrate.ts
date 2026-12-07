@@ -5,7 +5,7 @@ import { Pool } from "pg";
 
 /** Applique les migrations en attente. Attend la base jusqu'à 60 s (démarrage du serveur, retour de courant…). */
 async function main() {
-  const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+  const pool = new Pool({ connectionString: process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL });
   for (let i = 1; ; i++) {
     try { await pool.query("select 1"); break; } catch (e) {
       if (i >= 30) throw e;

@@ -10,4 +10,4 @@ export async function loadContactFor(u: User, id: number) {
   if (u.role === "commercial" && c.commercialId && c.commercialId !== u.id) throw new Error("Accès refusé à cette fiche");
   return c;
 }
-export const uploadDir = () => path.resolve(/*turbopackIgnore: true*/ process.env.UPLOAD_DIR || "./uploads");
+export const uploadDir = () => path.resolve(/*turbopackIgnore: true*/ process.env.UPLOAD_DIR || (process.env.VERCEL ? "/tmp/uploads" : "./uploads"));

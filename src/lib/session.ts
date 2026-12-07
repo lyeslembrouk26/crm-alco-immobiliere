@@ -3,7 +3,9 @@ import { SignJWT, jwtVerify } from "jose";
 export const SESSION_COOKIE = "crm_session";
 
 const secret = () => {
-  const s = process.env.AUTH_SECRET;
+  // Démo Vercel sans AUTH_SECRET : clé dérivée de l'URL de la base (secrète, connue du seul serveur)
+  const dbUrl = process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL;
+  const s = process.env.AUTH_SECRET || (process.env.VERCEL && dbUrl ? `crm-session:${dbUrl}` : undefined);
   if (!s && process.env.NODE_ENV === "production") throw new Error("AUTH_SECRET manquant : impossible de signer les sessions en production.");
   return new TextEncoder().encode(s || "dev-secret-change-me-dev-secret-change-me");
 };

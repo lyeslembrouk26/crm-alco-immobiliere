@@ -5,7 +5,7 @@
 export function checkProductionConfig() {
   if (process.env.NODE_ENV !== "production" || process.env.NEXT_PHASE === "phase-production-build") return;
   const problems: string[] = [];
-  if ((process.env.AUTH_SECRET ?? "").length < 32) problems.push("AUTH_SECRET manquant ou trop court (32 caractères minimum)");
+  if ((process.env.AUTH_SECRET ?? "").length < 32 && !process.env.VERCEL) problems.push("AUTH_SECRET manquant ou trop court (32 caractères minimum)");
   if (!process.env.DATABASE_URL) problems.push("DATABASE_URL manquant");
   if (problems.length) {
     console.error(`\n✖ Configuration invalide :\n  - ${problems.join("\n  - ")}\n  Corrigez le fichier .env puis redémarrez.\n`);

@@ -17,7 +17,7 @@ import { splitAmounts } from "../lib/sales";
  *   npm run db:demo   → + jeu de démonstration complet (uniquement sur une base sans prospects)
  */
 const DEMO = process.argv.includes("--demo");
-const pool = new Pool({ connectionString: process.env.DATABASE_URL, options: `-c timezone=${process.env.APP_TIMEZONE || "Africa/Algiers"}` });
+const pool = new Pool({ connectionString: process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL, options: `-c timezone=${process.env.APP_TIMEZONE || "Africa/Algiers"}` });
 const db = drizzle(pool, { schema: s });
 type DB = typeof db;
 
