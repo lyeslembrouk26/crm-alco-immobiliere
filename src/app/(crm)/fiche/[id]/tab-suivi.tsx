@@ -121,17 +121,19 @@ export async function TabDocuments({ id }: { id: number }) {
 export async function TabTaches({ id }: { id: number }) {
   const [tks, team] = await Promise.all([
     db.select().from(tasks).where(eq(tasks.contactId, id)).orderBy(asc(tasks.done), asc(tasks.dueAt)),
-    db.select({ id: users.id, name: users.name }).from(users),
+    db.select({ id: users.id, name: users.name, active: users.active }).from(users).orderBy(asc(users.name)),
   ]);
   const name = (uid?: number | null) => team.find((t) => t.id === uid)?.name ?? "—";
   return (
     <div className="grid gap-4 lg:grid-cols-[380px_1fr]">
-      <div className="card p-5"><h3 className="mb-3 text-lg font-semibold">Nouvelle tâche / relance</h3>
+      <div className="card p-5"><h3 className="mb-3 text-lg font-semibold">Nouveau rappel / tâche</h3>
+        <p className="mb-3 text-[12px] text-muted">À l&apos;heure prévue, le commercial reçoit une notification de rappel dans le CRM.</p>
         <ActionForm action={addTask.bind(null, id)} className="grid grid-cols-2 gap-3" submit="Créer" resetOnOk>
           <div className="col-span-2"><label className="label">Titre</label><input name="title" className="input" required placeholder="Rappeler pour la simulation de crédit" /></div>
-          <div className="col-span-2"><label className="label">Type</label><select name="kind" className="input"><option value="appel">Appel à passer</option><option value="relance">Relance</option><option value="autre">Autre</option></select></div>
+          <div className="col-span-2"><label className="label">Type</label><select name="kind" className="input"><option value="rappel">Rappel (notification)</option><option value="appel">Appel à passer</option><option value="relance">Relance</option><option value="autre">Autre</option></select></div>
           <div><label className="label">Date</label><input type="date" name="date" className="input" required defaultValue={todayStr(1)} /></div>
           <div><label className="label">Heure</label><input type="time" name="time" className="input" defaultValue="10:00" /></div>
+          <div className="col-span-2"><label className="label">Pour</label><select name="assignedToId" className="input" defaultValue=""><option value="">Commercial du prospect</option>{team.filter((t) => t.active).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select></div>
         </ActionForm></div>
       <div className="card overflow-x-auto">
         <table className="w-full text-[13px]"><thead><tr><th className="th">Tâche</th><th className="th">Échéance</th><th className="th">Assignée à</th><th className="th">Fait</th></tr></thead>

@@ -1,3 +1,4 @@
+import { after } from "next/server";
 import { and, count, desc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { contacts, notifications, reservations, tickets } from "@/db/schema";
@@ -5,12 +6,15 @@ import { requireAccountUser } from "@/lib/auth";
 import { getBrand } from "@/lib/brand";
 import { roleLabel } from "@/lib/constants";
 import { runMaintenance } from "@/lib/maintenance";
+import { touchActivity } from "@/lib/activity";
+import { Heartbeat } from "@/components/heartbeat";
 import { can } from "@/lib/permissions";
 import { Shell, type NavGroup } from "@/components/sidebar";
 
 export default async function CrmLayout({ children }: { children: React.ReactNode }) {
   const u = await requireAccountUser();
   await runMaintenance().catch((e) => console.error("maintenance", e));
+  after(() => touchActivity(u.id).catch((e) => console.error("activité", e)));
   const [list, [{ n }], brand, [{ pending }], [{ open }], [{ uncontacted }]] = await Promise.all([
     db.select().from(notifications).where(eq(notifications.userId, u.id)).orderBy(desc(notifications.createdAt)).limit(25),
     db.select({ n: count() }).from(notifications).where(and(eq(notifications.userId, u.id), eq(notifications.read, false))),
@@ -60,6 +64,7 @@ export default async function CrmLayout({ children }: { children: React.ReactNod
     <Shell user={{ name: u.name, role: roleLabel(u.role) }} groups={groups} unread={Number(n)} restricted={u.mustChangePassword}
       brand={{ markDark: brand.markDark, emblem: brand.emblem, name: brand.name, nameAr: brand.nameAr, custom: brand.custom }}
       notifs={list.map((x) => ({ ...x, createdAt: x.createdAt.toISOString() }))}>
+      <Heartbeat />
       {children}
     </Shell>
   );

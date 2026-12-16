@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "vercel-build": "npm run db:migrate && npm run db:demo && next build",
+    "vercel-build": "npm run db:migrate && npm run db:alco && next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "db:generate": "drizzle-kit generate",
@@ -14,7 +14,8 @@
     "db:setup": "npm run db:migrate && npm run db:seed",
     "db:demo": "tsx src/db/seed.ts --demo",
     "db:reset-demo": "tsx src/db/reset.ts && npm run db:migrate && npm run db:demo",
-    "users": "tsx src/db/users-cli.ts"
+    "users": "tsx src/db/users-cli.ts",
+    "db:alco": "tsx src/db/alco-init.ts"
   },
   "dependencies": {
     "@fontsource-variable/eb-garamond": "^5.3.0",

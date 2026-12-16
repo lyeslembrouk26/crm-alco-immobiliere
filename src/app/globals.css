@@ -125,3 +125,27 @@ h1, h2, h3 { font-family: var(--font-serif); color: var(--color-brand-dark); }
 @media (prefers-reduced-motion: reduce) {
   .login-card, .login-hero-img, .login-wordmark, .login-caption, .login-logo { animation: none; }
 }
+
+/* Logo animé de la barre latérale : reflet doré qui balaie le logo, halo qui respire, particules lentes */
+.logo-anim { position: relative; width: fit-content; isolation: isolate; }
+.logo-anim .logo-img { animation: logo-breathe 7s ease-in-out infinite; }
+.logo-anim .logo-shine {
+  position: absolute; inset: 0; pointer-events: none; z-index: 2;
+  -webkit-mask-size: contain; mask-size: contain; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-position: left center; mask-position: left center;
+  background: linear-gradient(105deg, transparent 35%, rgba(255, 236, 190, 0.95) 48%, rgba(255, 255, 255, 0.9) 50%, rgba(255, 236, 190, 0.95) 52%, transparent 65%);
+  background-size: 300% 100%; background-position: 150% 0; animation: logo-sweep 6.5s cubic-bezier(.45, 0, .2, 1) infinite;
+}
+.logo-anim .logo-orbs { position: absolute; inset: -14px -10px; z-index: -1; pointer-events: none; }
+.logo-anim .logo-orbs i {
+  position: absolute; width: 4px; height: 4px; border-radius: 50%; background: radial-gradient(circle, rgba(232, 201, 140, .95), rgba(232, 201, 140, 0) 70%);
+  opacity: 0; animation: logo-float 9s ease-in-out infinite;
+}
+.logo-anim .logo-orbs i:nth-child(1) { left: 8%; top: 70%; animation-delay: 0s; }
+.logo-anim .logo-orbs i:nth-child(2) { left: 30%; top: 85%; animation-delay: 1.8s; width: 3px; height: 3px; }
+.logo-anim .logo-orbs i:nth-child(3) { left: 55%; top: 75%; animation-delay: 3.6s; }
+.logo-anim .logo-orbs i:nth-child(4) { left: 78%; top: 88%; animation-delay: 5.4s; width: 5px; height: 5px; }
+.logo-anim .logo-orbs i:nth-child(5) { left: 92%; top: 65%; animation-delay: 7.2s; width: 3px; height: 3px; }
+@keyframes logo-sweep { 0%, 55% { background-position: 150% 0; } 100% { background-position: -50% 0; } }
+@keyframes logo-breathe { 0%, 100% { filter: drop-shadow(0 0 0 rgba(232, 201, 140, 0)); } 50% { filter: drop-shadow(0 0 7px rgba(232, 201, 140, .45)); } }
+@keyframes logo-float { 0% { opacity: 0; transform: translateY(0) scale(.6); } 20% { opacity: .9; } 80% { opacity: .5; } 100% { opacity: 0; transform: translateY(-46px) scale(1.2); } }
+@media (prefers-reduced-motion: reduce) { .logo-anim .logo-img, .logo-anim .logo-shine, .logo-anim .logo-orbs i { animation: none; } }

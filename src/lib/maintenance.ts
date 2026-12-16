@@ -1,7 +1,7 @@
 import "server-only";
 import { and, eq, inArray, isNull, lt, ne } from "drizzle-orm";
 import { db } from "@/db";
-import { contacts, installments, lots, payments, reservations, residences, sales, tickets } from "@/db/schema";
+import { contacts, installments, lots, payments, reservations, residences, sales, tasks, tickets } from "@/db/schema";
 import { todayStr } from "./dates";
 import { fmtDateTime, fmtDZD, fullName } from "./format";
 import { allocate } from "./sales";
@@ -33,6 +33,15 @@ export async function runMaintenance(force = false) {
   for (const { r, c, lot, res } of expiring) {
     await notifyUsers([c.commercialId, r.createdById], "Option bientôt expirée", `${fullName(c)} · ${res}-${lot.typology}-${lot.numero}\nExpire le ${fmtDateTime(r.expiresAt)}`, `/fiche/${c.id}?tab=score`);
     await db.update(reservations).set({ reminderSentAt: new Date() }).where(eq(reservations.id, r.id));
+    report.reminders++;
+  }
+
+  // Rappels programmés par les commerciaux (tâches arrivées à échéance) : notification unique au responsable de la tâche
+  const due = await db.select({ t: tasks, c: contacts }).from(tasks).innerJoin(contacts, eq(contacts.id, tasks.contactId))
+    .where(and(eq(tasks.done, false), isNull(tasks.notifiedAt), lt(tasks.dueAt, new Date()))).limit(300);
+  for (const { t, c } of due) {
+    if (t.assignedToId) await notifyUsers([t.assignedToId], t.kind === "appel" ? "Appel à passer" : "Rappel", `${t.title}\n${fullName(c)} · ${c.phone} · prévu le ${fmtDateTime(t.dueAt)}`, `/fiche/${c.id}?tab=taches`);
+    await db.update(tasks).set({ notifiedAt: new Date() }).where(eq(tasks.id, t.id));
     report.reminders++;
   }
 

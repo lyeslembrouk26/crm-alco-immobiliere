@@ -45,6 +45,16 @@ export const users = pgTable("users", {
   createdAt: ts("created_at").notNull().defaultNow(),
 });
 
+/** Temps de connexion : secondes d'activité par utilisateur et par jour (heure d'Alger) */
+export const userActivity = pgTable("user_activity", {
+  id: serial("id").primaryKey(),
+  userId: integer("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  day: day("day").notNull(),
+  seconds: integer("seconds").notNull().default(0),
+  firstSeen: ts("first_seen").notNull().defaultNow(),
+  lastSeen: ts("last_seen").notNull().defaultNow(),
+}, (t) => [uniqueIndex("user_activity_user_day").on(t.userId, t.day)]);
+
 /** Paramètres de l'entreprise (société, règles commerciales, échéancier type, phases…) */
 export const settings = pgTable("settings", {
   key: text("key").primaryKey(),
@@ -285,6 +295,8 @@ export const tasks = pgTable("tasks", {
   dueAt: ts("due_at").notNull(),
   done: boolean("done").notNull().default(false),
   assignedToId: integer("assigned_to_id").references(() => users.id, { onDelete: "set null" }),
+  /** Rappel envoyé au commercial à l'échéance (une seule fois) */
+  notifiedAt: ts("notified_at"),
   createdAt: ts("created_at").notNull().defaultNow(),
 });
 

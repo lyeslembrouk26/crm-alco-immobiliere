@@ -11,6 +11,31 @@ import { allocate } from "@/lib/sales";
 import { Card, HBars, Kpi, PageHeader, Progress, VBars } from "@/components/ui";
 
 export const metadata = { title: "Direction & rapports" };
+
+const PIPE = [...STAGE_ORDER, "perdu"];
+type TeamRow = {
+  id: number; name: string; role: string; portfolio: number; worked: number; dormant: number; advanced: number; hot: number; acts: number; rdv: number; ventes: number;
+  late: number; tasksDue: number; secs: number; days: number; today: number; lastSeen: string | null; [k: `st_${string}`]: number;
+};
+/**
+ * Score de performance commerciale (sur 100) :
+ * connexion (15) · prospects traités (20) · activités saisies par jour connecté (20) · avancement du portefeuille SQL et au-delà (20)
+ * · rendez-vous et ventes (15) · rappels tenus à temps (10).
+ */
+function scoreCommercial(t: TeamRow) {
+  const hoursPerDay = t.days ? t.secs / 3600 / t.days : 0;
+  const parts = {
+    connexion: Math.min(15, (hoursPerDay / 6) * 15),
+    traitement: t.portfolio ? (t.worked / t.portfolio) * 20 : 0,
+    activite: Math.min(20, ((t.days ? t.acts / t.days : 0) / 10) * 20),
+    avancement: t.portfolio ? Math.min(20, ((t.advanced / t.portfolio) / 0.15) * 20) : 0,
+    resultats: Math.min(15, t.rdv * 1.5 + t.ventes * 5),
+    rappels: t.tasksDue ? Math.max(0, 10 * (1 - t.late / t.tasksDue)) : t.late ? 0 : 10,
+  };
+  const score = Math.round(Object.values(parts).reduce((a, b) => a + b, 0));
+  return { score, hoursPerDay, parts };
+}
+const scoreTone = (n: number) => (n >= 70 ? "#2F6F5A" : n >= 45 ? "#B07A1F" : "#B2453A");
 type R = Record<string, unknown>;
 const q = async <T extends R>(s: ReturnType<typeof sql>) => (await db.execute(s)).rows as T[];
 
@@ -21,7 +46,7 @@ export default async function DirectionPage({ searchParams }: { searchParams: Pr
   const from = period === "month" ? `${monthStr()}-01` : period === "12m" ? `${monthStr(-11)}-01` : `${today.slice(0, 4)}-01-01`;
   const ACTIVE = sql`('en_cours','signe','acte','livre')`;
 
-  const [[k], months, cashMonths, byRes, perf, bySource, lost, funnel, [m2]] = await Promise.all([
+  const [[k], months, cashMonths, byRes, perf, bySource, lost, funnel, [m2], team, [hb]] = await Promise.all([
     q<{ n: number; ca: number; cash: number; leads: number; stock: number; lots: number; sold: number }>(sql`
       SELECT (SELECT count(*) FROM sales WHERE status IN ${ACTIVE} AND created_at >= ${from})::int n,
              (SELECT coalesce(sum(net_price),0) FROM sales WHERE status IN ${ACTIVE} AND created_at >= ${from})::bigint ca,
@@ -60,7 +85,35 @@ export default async function DirectionPage({ searchParams }: { searchParams: Pr
     q<{ reason: string; n: number }>(sql`SELECT coalesce(nullif(lost_reason,''),'Non renseigné') reason, count(*)::int n FROM contacts WHERE stage = 'perdu' GROUP BY 1 ORDER BY 2 DESC`),
     q<{ stage: string; n: number }>(sql`SELECT stage, count(*)::int n FROM contacts WHERE archived_at IS NULL AND created_at >= ${from} GROUP BY stage`),
     q<{ m2: number | null }>(sql`SELECT avg(s.net_price / nullif(l.surface,0))::float m2 FROM sales s JOIN lots l ON l.id = s.lot_id WHERE s.status IN ${ACTIVE} AND l.property_type = 'Appartement'`),
+    q<TeamRow>(sql`
+      SELECT u.id, u.name, u.role,
+        (SELECT count(*) FROM contacts c WHERE c.commercial_id = u.id AND c.archived_at IS NULL AND c.stage <> 'perdu')::int portfolio,
+        (SELECT count(*) FROM contacts c WHERE c.commercial_id = u.id AND c.archived_at IS NULL AND c.stage <> 'perdu' AND c.last_interaction_at IS NOT NULL)::int worked,
+        (SELECT count(*) FROM contacts c WHERE c.commercial_id = u.id AND c.archived_at IS NULL AND c.stage NOT IN ('perdu','client') AND (c.last_interaction_at IS NULL OR c.last_interaction_at < now() - interval '30 days'))::int dormant,
+        (SELECT count(*) FROM contacts c WHERE c.commercial_id = u.id AND c.archived_at IS NULL AND c.stage IN ('sql','opportunite','reservataire','client'))::int advanced,
+        (SELECT count(*) FROM contacts c WHERE c.commercial_id = u.id AND c.archived_at IS NULL AND c.temperature = 'chaud' AND c.stage <> 'perdu')::int hot,
+        ${sql.raw(PIPE.map((st) => `(SELECT count(*) FROM contacts c WHERE c.commercial_id = u.id AND c.archived_at IS NULL AND c.stage = '${st}')::int "st_${st}"`).join(", "))},
+        (SELECT count(*) FROM activities a WHERE a.user_id = u.id AND a.created_at >= ${from})::int acts,
+        (SELECT count(*) FROM appointments a WHERE a.user_id = u.id AND a.scheduled_at >= ${from} AND a.status <> 'annule')::int rdv,
+        (SELECT count(*) FROM sales s WHERE s.commercial_id = u.id AND s.created_at >= ${from} AND s.status IN ${ACTIVE})::int ventes,
+        (SELECT count(*) FROM tasks t WHERE t.assigned_to_id = u.id AND NOT t.done AND t.due_at < now())::int late,
+        (SELECT count(*) FROM tasks t WHERE t.assigned_to_id = u.id AND (t.done OR t.due_at < now()) AND t.created_at >= ${from})::int "tasksDue",
+        (SELECT coalesce(sum(seconds),0) FROM user_activity x WHERE x.user_id = u.id AND x.day >= ${from})::int secs,
+        (SELECT count(*) FROM user_activity x WHERE x.user_id = u.id AND x.day >= ${from} AND x.seconds >= 300)::int days,
+        (SELECT coalesce(sum(seconds),0) FROM user_activity x WHERE x.user_id = u.id AND x.day = current_date)::int today,
+        (SELECT max(last_seen) FROM user_activity x WHERE x.user_id = u.id) "lastSeen"
+      FROM users u WHERE u.active AND (u.role = 'commercial' OR EXISTS (SELECT 1 FROM contacts c WHERE c.commercial_id = u.id))
+      ORDER BY u.name`),
+    q<{ unassigned: number; untouched: number; dormant: number; hot: number; whatsapp: number; perdu: number }>(sql`
+      SELECT count(*) FILTER (WHERE commercial_id IS NULL AND stage <> 'perdu')::int unassigned,
+        count(*) FILTER (WHERE last_interaction_at IS NULL AND stage NOT IN ('perdu','client'))::int untouched,
+        count(*) FILTER (WHERE last_interaction_at < now() - interval '30 days' AND stage NOT IN ('perdu','client'))::int dormant,
+        count(*) FILTER (WHERE temperature = 'chaud' AND stage NOT IN ('perdu','client'))::int hot,
+        count(*) FILTER (WHERE source = 'WhatsApp')::int whatsapp,
+        count(*) FILTER (WHERE stage = 'perdu')::int perdu
+      FROM contacts WHERE archived_at IS NULL`),
   ]);
+  const scored = team.map((t) => ({ ...t, ...scoreCommercial(t) })).sort((a, b) => b.score - a.score);
 
   // Recouvrement : imputation des paiements sur toutes les ventes actives
   const act = await db.select().from(sales).where(inArray(sales.status, ["en_cours", "signe", "acte", "livre"]));
@@ -136,6 +189,56 @@ export default async function DirectionPage({ searchParams }: { searchParams: Pr
               <td className="td w-48">{p.target ? <><div className="text-xs">{fmtM(Number(p.target))}</div><Progress value={pct(Number(p.caMonth), Number(p.target))} /><div className="text-[10px] text-muted">{fmtM(Number(p.caMonth))} réalisés</div></> : <span className="text-muted">—</span>}</td></tr>
           ))}</tbody></table></div>
       </Card>
+
+      <div className="mt-4 grid gap-3 sm:grid-cols-3 xl:grid-cols-6">
+        <Kpi label="Leads non affectés" value={String(hb.unassigned)} tone={hb.unassigned ? "warn" : undefined} />
+        <Kpi label="Jamais contactés" value={String(hb.untouched)} tone={hb.untouched ? "bad" : undefined} />
+        <Kpi label="Inactifs > 30 jours" value={String(hb.dormant)} tone={hb.dormant ? "warn" : undefined} />
+        <Kpi label="Prospects chauds" value={String(hb.hot)} />
+        <Kpi label="Leads WhatsApp" value={String(hb.whatsapp)} />
+        <Kpi label="Perdus" value={String(hb.perdu)} />
+      </div>
+
+      <Card title="Scoring des commerciaux — connexion, activité et performance" className="mt-4" pad={false}
+        action={<span className="px-5 text-[11px] text-muted">Période sélectionnée · connexion mesurée tant que le CRM est ouvert à l&apos;écran</span>}>
+        <div className="overflow-x-auto"><table className="w-full min-w-[1300px] text-[13px]">
+          <thead><tr>{["Commercial", "Score /100", "Connexion moy. / jour", "Aujourd'hui", "Jours connectés", "Portefeuille", "Traités", "Inactifs > 30 j", "Chauds", "Activités", "RDV", "Ventes", "Rappels en retard", "Dernière connexion"].map((h) => <th key={h} className="th">{h}</th>)}</tr></thead>
+          <tbody>{scored.map((t) => (
+            <tr key={t.id}>
+              <td className="td font-semibold">{t.name}</td>
+              <td className="td w-40"><div className="flex items-center gap-2"><b style={{ color: scoreTone(t.score) }}>{t.score}</b><div className="flex-1"><Progress value={t.score} /></div></div>
+                <div className="mt-0.5 text-[10px] text-muted" title="connexion · traitement · activité · avancement · résultats · rappels">{Object.values(t.parts).map((v) => Math.round(v)).join(" · ")}</div></td>
+              <td className="td whitespace-nowrap font-semibold">{fmtDuration(t.hoursPerDay * 3600)}</td>
+              <td className="td whitespace-nowrap">{fmtDuration(t.today)}</td>
+              <td className="td">{t.days}</td>
+              <td className="td">{t.portfolio}</td>
+              <td className="td">{pct(t.worked, t.portfolio)} %</td>
+              <td className={`td ${t.dormant ? "font-semibold text-warn" : ""}`}>{t.dormant}</td>
+              <td className="td">{t.hot}</td>
+              <td className="td">{t.acts}</td>
+              <td className="td">{t.rdv}</td>
+              <td className="td">{t.ventes}</td>
+              <td className={`td ${t.late ? "font-semibold text-bad" : ""}`}>{t.late}</td>
+              <td className="td whitespace-nowrap text-muted">{t.lastSeen ? new Date(t.lastSeen).toLocaleString("fr-FR", { timeZone: "Africa/Algiers", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "jamais"}</td>
+            </tr>
+          ))}</tbody></table></div>
+        <p className="px-5 pb-4 pt-2 text-[11px] text-muted">Score : connexion 15 (objectif 6 h/jour) · prospects traités 20 · activités saisies 20 (objectif 10 par jour connecté) · portefeuille au stade SQL ou au-delà 20 (objectif 15 %) · RDV et ventes 15 · rappels tenus 10.</p>
+      </Card>
+
+      <Card title="Portefeuille par commercial et par étape du pipeline" className="mt-4" pad={false}>
+        <div className="overflow-x-auto"><table className="w-full min-w-[900px] text-[13px]">
+          <thead><tr><th className="th">Commercial</th>{PIPE.map((st) => <th key={st} className="th">{STAGES.find((x) => x.key === st)?.label}</th>)}<th className="th">Total</th></tr></thead>
+          <tbody>{team.map((t) => (
+            <tr key={t.id}><td className="td font-semibold">{t.name}</td>{PIPE.map((st) => <td key={st} className="td">{t[`st_${st}`] || "—"}</td>)}
+              <td className="td font-semibold">{PIPE.reduce((a, st) => a + (t[`st_${st}`] ?? 0), 0)}</td></tr>
+          ))}</tbody></table></div>
+      </Card>
     </>
   );
+}
+
+function fmtDuration(sec: number) {
+  if (!sec) return "—";
+  const h = Math.floor(sec / 3600), m = Math.round((sec % 3600) / 60);
+  return h ? `${h} h ${String(m).padStart(2, "0")}` : `${m} min`;
 }

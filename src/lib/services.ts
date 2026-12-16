@@ -58,7 +58,9 @@ export async function getLookups() {
   const [refs, res, coms, centers, camps, parts, team] = await Promise.all([
     getReferentials(),
     db.select().from(residences).where(eq(residences.active, true)).orderBy(asc(residences.name)),
-    db.select({ id: users.id, name: users.name }).from(users).where(and(eq(users.active, true), eq(users.role, "commercial"))).orderBy(asc(users.name)),
+    // commerciaux, plus les responsables qui suivent eux-mêmes un portefeuille (ex. responsable commerciale, direction)
+    db.select({ id: users.id, name: users.name }).from(users)
+      .where(and(eq(users.active, true), or(eq(users.role, "commercial"), sql`exists (select 1 from contacts c where c.commercial_id = ${users.id})`))).orderBy(asc(users.name)),
     db.select().from(salesCenters).where(eq(salesCenters.active, true)).orderBy(asc(salesCenters.name)),
     db.select({ id: campaigns.id, name: campaigns.name, channel: campaigns.channel, status: campaigns.status }).from(campaigns).orderBy(asc(campaigns.name)),
     db.select({ id: partners.id, name: partners.name, commissionPct: partners.commissionPct }).from(partners).where(eq(partners.active, true)).orderBy(asc(partners.name)),

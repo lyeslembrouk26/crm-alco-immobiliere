@@ -35,7 +35,11 @@ export function Shell({ user, brand, groups, notifs, unread, restricted = false,
     <aside className="relative flex h-full w-[288px] flex-col overflow-hidden text-[#E6EFEA]" style={{ background: "linear-gradient(180deg, #0d3a35 0%, #0b2e29 55%, #092521 100%)" }}>
       <ArcDecor className="absolute -bottom-16 -left-16 w-[440px] opacity-50" lines={6} thick={false} />
       <div className="relative px-6 pt-5 pb-3">
-        <Link href="/" className="block"><img src={brand.markDark} alt={brand.name} className="h-[46px] w-auto max-w-[220px] object-contain" /></Link>
+        <Link href="/" className="logo-anim block" aria-label={brand.name}>
+          <span className="logo-orbs" aria-hidden><i /><i /><i /><i /><i /></span>
+          <img src={brand.markDark} alt={brand.name} className="logo-img relative h-[46px] w-auto max-w-[220px] object-contain" />
+          <span className="logo-shine" aria-hidden style={{ WebkitMaskImage: `url("${brand.markDark}")`, maskImage: `url("${brand.markDark}")` }} />
+        </Link>
         {!brand.custom && brand.nameAr && <div className="font-arabic mt-1.5 text-[13px] text-mint/80" dir="rtl" style={{ textAlign: "left" }}>{brand.nameAr}</div>}
       </div>
       <Link href="/compte" title="Mon compte" className="relative mx-4 mb-2 flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.06] px-3 py-2 transition hover:bg-white/[0.1]">

@@ -125,7 +125,7 @@ export const PARTNER_KINDS = [
 /** Valeurs par défaut des référentiels (modifiables dans Paramètres) */
 export const DEFAULT_REFERENTIALS: Record<string, string[]> = {
   source: [
-    "Facebook", "Instagram", "TikTok", "LinkedIn", "Site web", "Standard", "Salon immobilier",
+    "WhatsApp", "Facebook", "Instagram", "TikTok", "LinkedIn", "Site web", "Standard", "Salon immobilier",
     "Connaissances du patron", "Recommandation grand public", "Apporteur d'affaires", "Passage ou présence sans RDV",
   ],
   type_bien: ["Appartement", "Villa", "Parking", "Boxe", "Cellier", "Local commercial", "Bureau administratif"],

@@ -12,11 +12,19 @@ modifiables dans Paramètres, sans toucher au code, pour revendre le CRM à d'au
 
 ---
 
+## Mise en service ALCO (données réelles)
+
+`npm run db:alco` (lancé automatiquement à chaque déploiement Vercel, Docker et Codespaces) :
+- **première fois** : supprime toutes les données de démonstration, crée les 13 comptes de l'équipe (mot de passe initial `ALCO2027`, changement obligatoire à la première connexion), les résidences Soléane (65 %), Océane (0 %) et Auréane (2 %) à Ouled Fayet, les lots communiqués et les 828 prospects de l'ancien CRM (`src/db/data/alco-prospects.json`) ;
+- **ensuite** : ajoute seulement les comptes manquants, sans jamais toucher aux données saisies.
+
+Droits complets (rôle Administrateur) : Riad Birik Chaouch, Amina Amrane, Lyes Lembrouk. Marketing : Racha Rebiai, Salim Said. Commerciaux : Aicha Benadjaoud, Amina Mettai, Ibtissem Belkadi, Malik Menadi, Nour Sirtoual, Said Mentouri, Sihem Harfouche, Zina Smail.
+
 ## Tester en ligne (GitHub Codespaces)
 
 1. Sur la page du dépôt GitHub : bouton vert **Code › Codespaces › Create codespace on main**.
 2. Patientez 3 à 5 minutes (installation + base de démonstration). Le CRM s'ouvre tout seul dans un nouvel onglet (sinon : onglet **Ports**, ligne 3000, icône 🌐).
-3. Connexion : **admin@crm.local / Admin2026!** — équipe de démo : dg@demo.dz, karim@demo.dz, adv@demo.dz… mot de passe **Demo2026!**
+3. Connexion : votre e-mail **@alcoimmobiliere.com** et le mot de passe initial **ALCO2027** (nouveau mot de passe personnel demandé à la première connexion).
 
 Le lien de démo est privé (réservé à votre compte GitHub). Pour le montrer à un client : onglet Ports › clic droit sur 3000 › Port visibility › Public. Pensez à arrêter le codespace après la démo.
 

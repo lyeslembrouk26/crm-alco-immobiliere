@@ -12,5 +12,5 @@ UPLOAD_DIR=./uploads
 ENV
 fi
 npm run db:migrate
-npm run db:demo || echo "Démo déjà chargée"
-echo "✓ Prêt — identifiants : admin@crm.local / Admin2026!  (équipe : dg@demo.dz, karim@demo.dz… / Demo2026!)"
+npm run db:alco
+echo "✓ Prêt — connexion avec votre e-mail @alcoimmobiliere.com et le mot de passe initial ALCO2027"
